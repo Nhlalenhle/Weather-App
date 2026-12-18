@@ -25,9 +25,31 @@ class WeatherService:
         Fetch forecast data for given coordinates.
         Supports forecast_days (1-16) or custom start_date and end_date (YYYY-MM-DD).
         """
+        if not -90.0 <= latitude <= 90.0:
+            raise ValueError("Latitude must be between -90 and 90 degrees.")
+        if not -180.0 <= longitude <= 180.0:
+            raise ValueError("Longitude must be between -180 and 180 degrees.")
+        if bool(start_date) != bool(end_date):
+            raise ValueError("Both start_date and end_date must be provided together.")
+        if start_date and end_date:
+            try:
+                start = datetime.date.fromisoformat(start_date)
+                end = datetime.date.fromisoformat(end_date)
+            except ValueError as exc:
+                raise ValueError("Dates must use the YYYY-MM-DD format.") from exc
+            if end < start:
+                raise ValueError("end_date must be on or after start_date.")
+
         params: Dict[str, Any] = {
             "latitude": latitude,
             "longitude": longitude,
+            "current": [
+                "temperature_2m",
+                "apparent_temperature",
+                "relative_humidity_2m",
+                "wind_speed_10m",
+                "weather_code",
+            ],
             "hourly": ["temperature_2m", "relative_humidity_2m", "precipitation_probability"],
             "timezone": "auto",
         }
@@ -88,12 +110,29 @@ class WeatherService:
         df_data.update(hourly_dict)
         df = pd.DataFrame(df_data)
 
+        # Read observed/current conditions separately from the hourly forecast.
+        current = response.Current()
+        if current is not None and current.VariablesLength() > 0:
+            current_values = [current.Variables(i).Value() for i in range(current.VariablesLength())]
+            current_temperature = float(current_values[0])
+            apparent_temperature = float(current_values[1]) if len(current_values) > 1 else None
+            current_humidity = float(current_values[2]) if len(current_values) > 2 else None
+            wind_speed = float(current_values[3]) if len(current_values) > 3 else None
+            weather_code = int(current_values[4]) if len(current_values) > 4 else None
+        else:
+            # Historical/custom date ranges may not include a current-conditions block.
+            current_temperature = float(df["temperature_2m"].iloc[0]) if not df.empty else 0.0
+            apparent_temperature = None
+            current_humidity = None
+            wind_speed = None
+            weather_code = None
+
         # Compute summary stats
         temps = df["temperature_2m"]
         min_temp = float(temps.min())
         max_temp = float(temps.max())
         avg_temp = float(temps.mean())
-        current_temp = float(temps.iloc[0]) if len(temps) > 0 else 0.0
+        current_temp = current_temperature
 
         return {
             "latitude": lat,
@@ -103,6 +142,10 @@ class WeatherService:
             "timezone_abbreviation": tz_abbr,
             "utc_offset_seconds": utc_offset_sec,
             "current_temperature": current_temp,
+            "apparent_temperature": apparent_temperature,
+            "current_humidity": current_humidity,
+            "wind_speed_10m": wind_speed,
+            "weather_code": weather_code,
             "min_temperature": min_temp,
             "max_temperature": max_temp,
             "avg_temperature": avg_temp,

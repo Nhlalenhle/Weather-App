@@ -63,3 +63,59 @@ def test_ui_datatable_and_border(service):
     assert len(dt.rows) == 5
     assert dt.border is not None
 
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "message"),
+    [
+        (91, 0, "Latitude"),
+        (-91, 0, "Latitude"),
+        (0, 181, "Longitude"),
+        (0, -181, "Longitude"),
+    ],
+)
+def test_invalid_coordinates_are_rejected_before_request(service, monkeypatch, latitude, longitude, message):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("The API must not be called for invalid coordinates.")
+
+    monkeypatch.setattr(service.client, "weather_api", unexpected_request)
+
+    with pytest.raises(ValueError, match=message):
+        service.get_weather(latitude, longitude)
+
+
+def test_date_range_requires_both_dates(service, monkeypatch):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("The API must not be called for an incomplete date range.")
+
+    monkeypatch.setattr(service.client, "weather_api", unexpected_request)
+
+    with pytest.raises(ValueError, match="Both start_date and end_date"):
+        service.get_weather(-27.758, 29.9318, start_date="2026-12-01")
+
+
+def test_invalid_date_format_is_rejected(service, monkeypatch):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("The API must not be called for invalid dates.")
+
+    monkeypatch.setattr(service.client, "weather_api", unexpected_request)
+
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        service.get_weather(
+            -27.758, 29.9318,
+            start_date="01-12-2026",
+            end_date="2026-12-02",
+        )
+
+
+def test_end_date_cannot_precede_start_date(service, monkeypatch):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("The API must not be called for a reversed date range.")
+
+    monkeypatch.setattr(service.client, "weather_api", unexpected_request)
+
+    with pytest.raises(ValueError, match="on or after"):
+        service.get_weather(
+            -27.758, 29.9318,
+            start_date="2026-12-03",
+            end_date="2026-12-02",
+        )

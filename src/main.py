@@ -174,6 +174,27 @@ def main(page: ft.Page):
                 ft.Colors.ORANGE_400,
             ),
             create_stat_card(
+                "Feels Like",
+                f"{data['apparent_temperature']:.1f}°C" if data.get("apparent_temperature") is not None else "—",
+                "Perceived temperature",
+                ft.Icons.DEVICE_THERMOSTAT,
+                ft.Colors.DEEP_ORANGE_300,
+            ),
+            create_stat_card(
+                "Humidity",
+                f"{data['current_humidity']:.0f}%" if data.get("current_humidity") is not None else "—",
+                "Current relative humidity",
+                ft.Icons.WATER_DROP,
+                ft.Colors.CYAN_400,
+            ),
+            create_stat_card(
+                "Wind Speed",
+                f"{data['wind_speed_10m']:.1f} km/h" if data.get("wind_speed_10m") is not None else "—",
+                "At 10 metres",
+                ft.Icons.AIR,
+                ft.Colors.LIGHT_BLUE_400,
+            ),
+            create_stat_card(
                 "Average Temp",
                 f"{avg_temp:.1f}°C",
                 f"Calculated over {len(df)} hours",
@@ -282,7 +303,7 @@ def main(page: ft.Page):
         )
 
         note_text = ft.Text(
-            f"Showing next {len(display_df)} hours (total {len(df)} hours cached).",
+            f"Showing the next {len(display_df)} hours of {len(df)} forecast hours.",
             size=12,
             color=ft.Colors.OUTLINE,
         )

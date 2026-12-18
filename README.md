@@ -1,4 +1,4 @@
-# Weather Forecast Explorer (LearnApis)
+# Weather Forecast Explorer
 
 A cross-platform desktop weather application built with [Flet](https://flet.dev/) and powered by the [Open-Meteo API](https://open-meteo.com/).
 
@@ -29,7 +29,7 @@ The application features local caching, exponential retry strategies, multi-day 
 ## Project Structure
 
 ```text
-LearnApis/
+Weather-App/
 ├── .gitignore              # Ignores local SQLite caches, virtualenv, and build artifacts
 ├── pyproject.toml          # Project configuration, dependencies, and CLI script entrypoint
 ├── README.md               # Project documentation
@@ -45,7 +45,7 @@ LearnApis/
 
 ## Prerequisites
 
-- **Python**: `>= 3.12` (tested with Python 3.15)
+- **Python**: `>= 3.12`
 - **Package Manager**: [uv](https://docs.astral.sh/uv/) (recommended) or standard `pip`
 
 ---
@@ -78,7 +78,7 @@ pip install -e .
 
 Launch the desktop app directly:
 ```bash
-uv run python src/main.py
+uv run python -m src.main
 ```
 
 Or via the installed CLI entry point:
@@ -89,7 +89,7 @@ uv run learnapis
 ### Option B: Using active virtual environment
 
 ```bash
-python src/main.py
+python -m src.main
 ```
 
 ---
